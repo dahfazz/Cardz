@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collections cartes NBA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un catalogue de collectionneur, net et dense, comme un guide de prix Beckett.
+   IDEA: le classeur à cartes — chaque saison est une page, chaque collection une pochette.
+   PICTURE: la frise des licences 1990–2026 par fabricant, cliquable, puis la liste elle-même.
+   COLOUR and TYPE: parquet érable / noir / orange ballon ; Barlow Condensed + Inter.
+   LAYOUT: barre de filtres sous le titre, frise pleine largeur, puis saisons en grille. */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#14110e);--card:light-dark(#fff,#1f1a15);--ink:light-dark(#1a1410,#f3ebe0);--mut:light-dark(#6d6155,#a8998a);--line:light-dark(#e2d6c4,#352c23);--acc:#e8661a;--acc2:light-dark(#b8480a,#ff8a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cond{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:var(--acc2)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#17120e;color:#f6efe4;border-bottom:6px solid var(--acc)}
+.top h1{font-size:clamp(34px,5vw,52px);text-wrap:balance}
+.top p{margin:8px 0 0;color:#c9b9a6;max-width:68ch}
+.top b{color:#ffb27a}
+</style>
+<header class="band top"><div class="wrap">
+  <h1>Toutes les collections de cartes NBA, 1990–2026</h1>
+  <p>Saison par saison, chaque collection avec son fabricant et un lien qui lance la recherche sur eBay. <b id="total"></b></p>
+</div></header>
+
+<style>
+.ctrl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row+.row{margin-top:10px}
+.ctrl input[type=search]{flex:1 1 220px;height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.ctrl select{height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.ctrl label{font-size:14px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.chip{height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;display:flex;gap:7px;align-items:center}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.reset{background:none;border:0;color:var(--acc2);font-weight:600;cursor:pointer;height:38px;font-size:14px}
+@media(max-width:600px){.ctrl{position:static}}
+</style>
+<section class="band ctrl"><div class="wrap">
+  <div class="row">
+    <input type="search" id="q" placeholder="Chercher une collection (Prizm, Chrome, Exquisite…)" aria-label="Chercher une collection">
+    <label>De <select id="from"></select></label>
+    <label>à <select id="to"></select></label>
+    <label>eBay <select id="site">
+      <option value="www.ebay.fr">eBay.fr</option>
+      <option value="www.ebay.com">eBay.com</option>
+      <option value="www.ebay.co.uk">eBay.co.uk</option>
+      <option value="www.ebay.de">eBay.de</option>
+    </select></label>
+  </div>
+  <div class="row" id="chips"></div>
+</div></section>
+
+<style>
+.tl h2{font-size:28px}
+.tl p{margin:4px 0 14px;color:var(--mut);font-size:14px}
+.lanes{display:grid;gap:6px}
+.lane{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-weight:600}
+.track{position:relative;height:18px;background:var(--line);border-radius:4px;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px}
+.axis{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;font-size:13px;color:var(--mut);margin-top:4px}
+.axis div{display:flex;justify-content:space-between}
+@media(max-width:520px){.lane,.axis{grid-template-columns:80px minmax(0,1fr)}.lane{font-size:13px}}
+</style>
+<section class="band tl"><div class="wrap">
+  <h2>Qui avait la licence, et quand</h2>
+  <p>Années couvertes par chaque fabricant dans ce répertoire. Upper Deck et Topps perdent la licence NBA en 2009, Panini la garde seul jusqu'en 2025, puis Topps (Fanatics) la reprend avec la saison 2025-26.</p>
+  <div class="lanes" id="lanes"></div>
+  <div class="axis"><span></span><div><span>1990</span><span>2000</span><span>2010</span><span>2020</span><span>2026</span></div></div>
+</div></section>
+
+<style>
+.list{padding-top:0}
+.meta{color:var(--mut);font-size:14px;margin-bottom:12px}
+.season{margin-top:26px}
+.season h2{font-size:32px;display:flex;align-items:baseline;gap:12px;border-top:3px solid var(--ink);padding-top:8px}
+.season h2 small{font:600 14px Inter,sans-serif;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px}
+.set{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.set .n{font-weight:600;line-height:1.3}
+.set .b{font-size:13px;color:var(--mut)}
+.set .b em{font-style:normal;color:var(--acc2)}
+.set a{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:7px;background:var(--acc);color:#1a0d03;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.set a:hover{filter:brightness(1.08)}
+.links{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+.set .links a,.set .links button{margin-top:0}
+.set a.img{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.set button.pv{min-height:36px;padding:0 12px;border-radius:7px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
+.set{cursor:pointer}
+/* panneau du bas */
+.scrim{position:fixed;inset:0;background:rgba(10,6,3,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:50vh;min-height:340px;background:var(--card);border-top:4px solid var(--acc);border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.3);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:21;display:flex;flex-direction:column}
+.open .scrim{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.sh-top{display:flex;align-items:center;gap:12px;padding:12px max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+.sh-top h2{font-size:28px;flex:1}
+.x{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:22px;line-height:1;cursor:pointer}
+.sh-body{flex:1;overflow:auto;padding:16px max(5vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start;max-width:1240px;width:100%;margin:0 auto}
+.sh-body svg{width:clamp(130px,22vh,200px);height:auto;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.3))}
+.sh-info p{margin:0 0 10px}
+.sh-info .k{color:var(--mut);font-size:14px}
+.sh-info .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sh-info .links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--acc);color:#1a0d03;font-weight:600;text-decoration:none}
+.sh-info .links a.img{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:520px){.sh-body{grid-template-columns:1fr;justify-items:center}.sh-info{width:100%}}
+.empty{padding:40px 0;color:var(--mut)}
+.meta .tot{font-family:"Barlow Condensed",Impact,sans-serif;font-size:26px;color:var(--ink);margin-right:6px;white-space:nowrap}
+.cnt{color:var(--ink);font-weight:600;white-space:nowrap}
+.foot{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+</style>
+<main class="band list"><div class="wrap">
+  <div class="meta" id="meta"></div>
+  <div id="out"></div>
+</div></main>
+<footer class="band foot"><div class="wrap">
+  Répertoire des principales collections sous licence NBA (plus quelques sets « draft » des années 90–2000, marqués comme tels). Il n'est pas exhaustif : les éditions retail, variantes de boîtes et sets en ligne ne sont pas toutes listées. Les liens lancent une recherche eBay du type « 1996-97 Topps Chrome basketball ». Les nombres de cartes sont des estimations du set de base (hors parallèles, inserts et autographes) : exacts pour certaines années connues, ordre de grandeur typique de la collection pour les autres.</div></footer>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" aria-hidden="true">
+  <div class="sh-top"><h2 id="shT"></h2><button class="x" id="shX" aria-label="Fermer">×</button></div>
+  <div class="sh-body"><div id="shArt"></div><div class="sh-info" id="shInfo"></div></div>
+</div>
+
+<script>
+{
+const BR={
+ "Upper Deck":"#1f4fa3","Fleer":"#c8102e","SkyBox":"#2a9fd6","Topps":"#e8661a",
+ "Panini":"#7a3db8","Classic":"#5b7a2e","Press Pass":"#8a8a8a"};
+// [fabricant, collection, années de début de saison, note optionnelle]
+const S=[
+["Upper Deck","Upper Deck","1990-2008"],
+["Upper Deck","Upper Deck SP","1993-1996"],
+["Upper Deck","SP Championship","1994-1995"],
+["Upper Deck","SPx","1996-2003"],
+["Upper Deck","SP Authentic","1998-2008"],
+["Upper Deck","SP Game Used","2000-2008"],
+["Upper Deck","Collector's Choice","1994-1998"],
+["Upper Deck","Upper Deck MVP","1998-2007"],
+["Upper Deck","Upper Deck Ovation","1998-2000"],
+["Upper Deck","Black Diamond","1997-2003"],
+["Upper Deck","Upper Deck Hardcourt","1999-2002"],
+["Upper Deck","Upper Deck Ultimate Collection","2002-2008"],
+["Upper Deck","Exquisite Collection","2003-2008"],
+["Upper Deck","Upper Deck Sweet Shot","2004-2006"],
+["Upper Deck","Upper Deck Trilogy","2005-2008"],
+["Fleer","Fleer","1990-1997"],
+["Fleer","Fleer Tradition","1998-2003"],
+["Fleer","Fleer","2004-2007"],
+["Fleer","Fleer Ultra","1992-2007"],
+["Fleer","Fleer Jam Session","1993-1995"],
+["Fleer","Flair","1994-1995,2002-2003"],
+["Fleer","Flair Showcase","1996-1998"],
+["Fleer","Fleer Metal","1995"],
+["Fleer","E-X2000","1996"],
+["Fleer","E-X2001","1997"],
+["Fleer","E-X Century","1998"],
+["Fleer","E-X","1999-2000"],
+["Fleer","Fleer Platinum","2001-2003"],
+["SkyBox","SkyBox","1990-1994"],
+["SkyBox","SkyBox Premium","1995-1999"],
+["SkyBox","NBA Hoops","1990-1998"],
+["SkyBox","SkyBox E-Motion","1995-1996"],
+["SkyBox","SkyBox Z-Force","1995-1996"],
+["SkyBox","Metal Universe","1996-1999"],
+["SkyBox","SkyBox Thunder","1997-1998"],
+["Topps","Topps","1992-2009"],
+["Topps","Stadium Club","1992-2000,2025"],
+["Topps","Topps Finest","1993-2009,2025"],
+["Topps","Topps Chrome","1996-2009,2025"],
+["Topps","Bowman's Best","1996-1998"],
+["Topps","Topps Co-Signers","2002-2008"],
+["Topps","Bowman","2003-2008"],
+["Topps","Topps Holiday","2025"],
+["Topps","Topps Chrome Sapphire","2025"],
+["Topps","Topps Chrome Updates","2025"],
+["Topps","Topps Chrome Black","2025"],
+["Topps","Topps Cosmic Chrome","2025"],
+["Topps","Topps Chrome Cactus Jack","2025"],
+["Topps","Topps Midnight","2025"],
+["Topps","Topps Motif","2025"],
+["Topps","Topps Signature Class","2025"],
+["Topps","Topps NBA Hoops","2025-2026"],
+["Topps","Topps Now","2025-2026"],
+["Topps","Topps Flagship","2026"],
+["Panini","NBA Hoops","2009-2010,2012-2024"],
+["Panini","Panini Prestige","2009-2014"],
+["Panini","National Treasures","2009-2024"],
+["Panini","Prizm","2012-2024"],
+["Panini","Select","2012-2025"],
+["Panini","Flawless","2012-2024"],
+["Panini","Crown Royale","2012-2014"],
+["Panini","Spectra","2013-2024"],
+["Panini","Immaculate Collection","2014-2024"],
+["Panini","Donruss","2016-2024"],
+["Panini","Donruss Optic","2016-2024"],
+["Panini","Court Kings","2016-2024"],
+["Panini","Contenders Draft Picks","2016-2023"],
+["Panini","Contenders","2018-2024"],
+["Panini","Noir","2017-2025"],
+["Panini","Impeccable","2017-2022"],
+["Panini","Obsidian","2018-2024"],
+["Panini","Mosaic","2019-2024"],
+["Panini","Chronicles","2019-2024"],
+["Panini","Revolution","2019-2024"],
+["Panini","Origins","2020-2024"],
+["Panini","Signature Series","2025"],
+["Classic","Classic Draft Picks","1991-1995","draft"],
+["Press Pass","Press Pass","1997-2008","draft"]
+];
+// Estimation du set de base (hors parallèles et inserts) : valeur type + années connues
+const CNT={
+"Upper Deck|Upper Deck":[300,{1990:400,1991:500,1992:510,1993:510,1994:360,1995:360,1996:360,1997:360}],
+"Upper Deck|Upper Deck SP":[165,{1995:178,1996:147}],"Upper Deck|SP Championship":[140],
+"Upper Deck|SPx":[120,{1996:50,1997:50}],"Upper Deck|SP Authentic":[150],"Upper Deck|SP Game Used":[100],
+"Upper Deck|Collector's Choice":[400,{1998:200}],"Upper Deck|Upper Deck MVP":[220],"Upper Deck|Upper Deck Ovation":[90],
+"Upper Deck|Black Diamond":[120],"Upper Deck|Upper Deck Hardcourt":[90],"Upper Deck|Upper Deck Ultimate Collection":[120],
+"Upper Deck|Exquisite Collection":[90],"Upper Deck|Upper Deck Sweet Shot":[100],"Upper Deck|Upper Deck Trilogy":[110],
+"Fleer|Fleer":[300,{1990:198,1991:400,1992:444,1993:400,1994:390,1995:350,2004:220,2005:220,2006:220,2007:220}],
+"Fleer|Fleer Tradition":[300],"Fleer|Fleer Ultra":[250,{1992:375,1993:375,1994:350,1995:350,1996:300}],
+"Fleer|Fleer Jam Session":[150,{1993:240}],"Fleer|Flair":[200,{1994:326,1995:250,2002:130,2003:130}],
+"Fleer|Flair Showcase":[90],"Fleer|Fleer Metal":[220],"Fleer|E-X2000":[82],"Fleer|E-X2001":[82],"Fleer|E-X Century":[90],"Fleer|E-X":[100],
+"Fleer|Fleer Platinum":[200],
+"SkyBox|SkyBox":[400,{1990:423,1991:659,1993:341,1994:350}],"SkyBox|SkyBox Premium":[250,{1995:300,1999:150}],
+"SkyBox|NBA Hoops":[400,{1990:440,1991:590,1992:490,1993:421,1994:450,1996:350,1997:330,1998:250}],
+"SkyBox|SkyBox E-Motion":[150],"SkyBox|SkyBox Z-Force":[200],"SkyBox|Metal Universe":[150],"SkyBox|SkyBox Thunder":[125],
+"Topps|Topps":[250,{1992:396,1993:396,1994:396,1995:291,1996:220,1997:220,1998:220,1999:257,2000:295,2025:300}],
+"Topps|Stadium Club":[200,{1992:400,1993:360,1995:361}],"Topps|Topps Finest":[150,{1993:220,1994:331,1996:291,1997:326}],
+"Topps|Topps Chrome":[200,{1996:220,1997:220,1998:235,2025:299}],"Topps|Bowman's Best":[125],"Topps|Topps Co-Signers":[100],
+"Topps|Bowman":[150],"Topps|Topps Holiday":[200],"Topps|Topps Chrome Sapphire":[300],"Topps|Topps Chrome Updates":[150],
+"Topps|Topps Chrome Black":[100],"Topps|Topps Cosmic Chrome":[200],"Topps|Topps Chrome Cactus Jack":[100],"Topps|Topps Midnight":[100],
+"Topps|Topps Motif":[100],"Topps|Topps Signature Class":[100],"Topps|Topps NBA Hoops":[300],"Topps|Topps Now":[null],"Topps|Topps Flagship":[300],
+"Panini|NBA Hoops":[300],"Panini|Panini Prestige":[200],"Panini|National Treasures":[150],"Panini|Prizm":[300],"Panini|Select":[300],
+"Panini|Flawless":[100],"Panini|Crown Royale":[150],"Panini|Spectra":[100],"Panini|Immaculate Collection":[100],"Panini|Donruss":[250],
+"Panini|Donruss Optic":[200],"Panini|Court Kings":[150],"Panini|Contenders Draft Picks":[100],"Panini|Contenders":[150],"Panini|Noir":[100],
+"Panini|Impeccable":[100],"Panini|Obsidian":[150],"Panini|Mosaic":[300],"Panini|Chronicles":[700],"Panini|Revolution":[150],"Panini|Origins":[100],
+"Panini|Signature Series":[100],"Classic|Classic Draft Picks":[200],"Press Pass|Press Pass":[50]};
+const count=(b,n,y)=>{const c=CNT[b+'|'+n];if(!c)return null;return c[1]&&c[1][y]!=null?c[1][y]:c[0]};
+const nf=new Intl.NumberFormat('fr-FR');
+const yrs=s=>s.split(',').flatMap(p=>{const[a,b]=p.split('-').map(Number);const r=[];for(let y=a;y<=(b||a);y++)r.push(y);return r});
+const lab=y=>y+'-'+String(y+1).slice(2);
+const ALL=[];
+for(const[b,n,r,note]of S)for(const y of yrs(r)){
+  let nt=note==='draft'?'Set draft, non licencié NBA':'';
+  if(b==='Panini'&&y===2025)nt='Sans logos NBA (licence joueurs seule)';
+  if(y===2026&&n==='Topps NBA Hoops')nt='Annoncé';
+  ALL.push({b,n,y,nt,c:count(b,n,y)});
+}
+ALL.sort((a,c)=>a.y-c.y||a.b.localeCompare(c.b)||a.n.localeCompare(c.n));
+ALL.forEach((x,i)=>x.i=i);
+// familles de finition
+const FAM=[
+ ['luxe',/exquisite|national treasures|flawless|immaculate|impeccable|ultimate|noir|signature|trilogy|game used|co-signers|contenders|court kings|sp authentic/i,'Haut de gamme','Carton épais, patchs de maillot, autographes et cartes numérotées en petits tirages.'],
+ ['chrome',/chrome|finest|optic|prizm|select|mosaic|bowman's best/i,'Chromée','Finition métallisée brillante, avec des parallèles Refractor / Prizm de couleur numérotées.'],
+ ['holo',/flair|e-x|spx|metal|spectra|e-motion|z-force|thunder|revolution|black diamond|origins|obsidian|sweet shot/i,'Holographique','Effets holo, acétate ou métal gravé, souvent sur un fond sombre ou transparent.'],
+ ['base',/./,'Base','Carton classique avec photo bordée : la collection de base de l\'année, idéale pour les rookies.']];
+const fam=n=>FAM.find(f=>f[1].test(n));
+const cardSvg=x=>{
+  const [k]=fam(x.n),c=BR[x.b];
+  const bg={
+   base:`<rect width="250" height="350" rx="12" fill="#fbf8f2"/><rect x="14" y="14" width="222" height="262" rx="4" fill="${c}"/><rect x="14" y="14" width="222" height="262" rx="4" fill="url(#sky)"/>`,
+   chrome:`<rect width="250" height="350" rx="12" fill="url(#chr)"/><rect width="250" height="350" rx="12" fill="url(#rnb)" opacity=".45"/><rect x="12" y="12" width="226" height="266" rx="6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`,
+   holo:`<rect width="250" height="350" rx="12" fill="#111"/><rect width="250" height="350" rx="12" fill="url(#rnb)" opacity=".85"/><g stroke="#fff" stroke-opacity=".18">${Array.from({length:14},(_,i)=>`<line x1="${i*22-60}" y1="0" x2="${i*22+80}" y2="350"/>`).join('')}</g>`,
+   luxe:`<rect width="250" height="350" rx="12" fill="#121212"/><rect x="10" y="10" width="230" height="330" rx="8" fill="none" stroke="#c9a54a" stroke-width="2"/><rect x="150" y="150" width="76" height="58" rx="6" fill="${c}"/><path d="M150 170h76M150 188h76" stroke="#fff" stroke-opacity=".35" stroke-width="5"/><path d="M28 300c18-16 30 6 46-8s26 8 40-6 22 4 32-2" fill="none" stroke="#3a6bd8" stroke-width="3" stroke-linecap="round"/>`
+  }[k];
+  const ink=k==='base'?'#1a1410':'#fff';
+  return `<svg viewBox="0 0 250 350" role="img" aria-label="Illustration du style ${esc(fam(x.n)[2])}">
+<defs><linearGradient id="chr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f6"/><stop offset=".45" stop-color="#9aa0a8"/><stop offset=".55" stop-color="#e6e8ec"/><stop offset="1" stop-color="#6c727a"/></linearGradient>
+<linearGradient id="rnb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8a"/><stop offset=".25" stop-color="#ffd166"/><stop offset=".5" stop-color="#4ee6b0"/><stop offset=".75" stop-color="#5aa9ff"/><stop offset="1" stop-color="#b46bff"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+<radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffa45c"/><stop offset="1" stop-color="#c2500d"/></radialGradient></defs>
+${bg}
+<g transform="translate(${k==='luxe'?88:125} ${k==='luxe'?120:140})">
+ <ellipse cx="0" cy="${k==='luxe'?92:118}" rx="70" ry="10" fill="#000" opacity=".25"/>
+ <circle r="${k==='luxe'?56:72}" fill="url(#ball)"/>
+ <g fill="none" stroke="#2a1205" stroke-width="3" transform="scale(${k==='luxe'?.78:1})"><circle r="72"/><path d="M-72 0h144M0-72v144M-50-52c22 26 22 78 0 104M50-52c-22 26-22 78 0 104"/></g>
+ <ellipse cx="-24" cy="-30" rx="18" ry="10" fill="#fff" opacity=".25" transform="rotate(-30)"/>
+</g>
+<rect x="0" y="${k==='luxe'?236:290}" width="250" height="${k==='luxe'?0:60}" fill="${k==='base'?'#fbf8f2':'rgba(0,0,0,.35)'}"/>
+<text x="20" y="${k==='luxe'?262:314}" fill="${ink}" font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" font-size="22">${esc(x.n.length>22?x.n.slice(0,21)+'…':x.n)}</text>
+<text x="20" y="${k==='luxe'?282:334}" fill="${ink}" opacity=".75" font-family="Inter,sans-serif" font-size="13">${esc(lab(x.y)+' · '+x.b)}</text>
+</svg>`;
+};
+let lastFocus=null;
+const openSheet=i=>{
+  const x=ALL[i],f=fam(x.n);lastFocus=document.activeElement;
+  $('shT').textContent=lab(x.y)+' '+x.n;
+  $('shArt').innerHTML=cardSvg(x);
+  $('shInfo').innerHTML=`<p><span class="k">Fabricant</span><br>${esc(x.b)}</p><p><span class="k">Saison</span><br>${esc(lab(x.y))}</p><p><span class="k">Set de base estimé</span><br>${x.c?'≈ '+nf.format(x.c)+' cartes':'nombre variable'}</p><p><span class="k">Style ${esc(f[2].toLowerCase())}</span><br>${esc(f[3])}</p>${x.nt?`<p><span class="k">À savoir</span><br>${esc(x.nt)}</p>`:''}<div class="links"><a href="${esc(url(x))}" target="_blank" rel="noopener">Chercher sur eBay ↗</a></div><p class="note">Illustration du type de finition, pas la vraie carte.</p>`;
+  document.body.classList.add('open');$('sheet').setAttribute('aria-hidden','false');$('shX').focus();
+};
+const closeSheet=()=>{document.body.classList.remove('open');$('sheet').setAttribute('aria-hidden','true');if(lastFocus&&lastFocus.focus)lastFocus.focus()};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+$('total').textContent=ALL.length+' collections-saisons répertoriées, soit ≈ '+nf.format(ALL.reduce((s,x)=>s+(x.c||0),0))+' cartes de base.';
+
+// état
+let st={q:'',from:1990,to:2026,site:'www.ebay.fr',brands:[]};
+try{const s=JSON.parse(localStorage.getItem('nbaCardsState')||'null');if(s)st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem('nbaCardsState',JSON.stringify(st))}catch(e){}};
+
+const opts=[];for(let y=1990;y<=2026;y++)opts.push(`<option value="${y}">${lab(y)}</option>`);
+$('from').innerHTML=opts.join('');$('to').innerHTML=opts.join('');
+$('from').value=st.from;$('to').value=st.to;$('site').value=st.site;$('q').value=st.q;
+
+const chips=()=>{
+  $('chips').innerHTML=Object.keys(BR).map(b=>`<button class="chip" style="--c:${BR[b]}" data-b="${esc(b)}" aria-pressed="${st.brands.includes(b)}"><i></i>${esc(b)}</button>`).join('')+
+   `<button class="reset" id="reset">Tout réinitialiser</button>`;
+};
+// frise
+const lanes=()=>{
+  const span=37;
+  $('lanes').innerHTML=Object.keys(BR).map(b=>{
+    const ys=[...new Set(ALL.filter(x=>x.b===b).map(x=>x.y))].sort((a,c)=>a-c);
+    const runs=[];for(const y of ys){const l=runs[runs.length-1];if(l&&y===l[1]+1)l[1]=y;else runs.push([y,y])}
+    return `<button class="lane" style="--c:${BR[b]};background:none;border:0;padding:0;cursor:pointer;text-align:left" data-b="${esc(b)}" aria-label="Filtrer ${esc(b)}"><span>${esc(b)}</span><span class="track">${runs.map(([a,c])=>`<span class="seg" style="left:${(a-1990)/span*100}%;width:${(c-a+1)/span*100}%"></span>`).join('')}</span></button>`;
+  }).join('');
+};
+const url=x=>`https://${st.site}/sch/i.html?_nkw=${encodeURIComponent(lab(x.y)+' '+x.n+' basketball')}`;
+const wikiUrl=x=>`https://en.wikipedia.org/w/index.php?go=Go&search=${encodeURIComponent(x.n+' trading cards')}`;
+const imgUrl=x=>`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(lab(x.y)+' '+x.n+' basketball card')}`;
+const render=()=>{
+  const q=st.q.trim().toLowerCase();
+  const lo=Math.min(st.from,st.to),hi=Math.max(st.from,st.to);
+  const f=ALL.filter(x=>x.y>=lo&&x.y<=hi&&(!st.brands.length||st.brands.includes(x.b))&&(!q||(x.n+' '+x.b).toLowerCase().includes(q)));
+  const by={};for(const x of f)(by[x.y]=by[x.y]||[]).push(x);
+  const ks=Object.keys(by).map(Number).sort((a,c)=>c-a);
+  const tot=f.reduce((s,x)=>s+(x.c||0),0);
+  $('meta').innerHTML=`<b class="tot">≈ ${nf.format(tot)} cartes</b> dans ${f.length} collection${f.length>1?'s':''} sur ${ks.length} saison${ks.length>1?'s':''} · sets de base estimés, hors parallèles et inserts`;
+  $('out').innerHTML=ks.length?ks.map(y=>`<section class="season"><h2>${lab(y)} <small>${by[y].length} collection${by[y].length>1?'s':''}</small></h2><div class="grid">${
+    by[y].map(x=>`<div class="set" style="--c:${BR[x.b]}" data-i="${x.i}"><span class="n">${esc(lab(x.y)+' '+x.n)}</span><span class="b">${esc(x.b)} · <span class="cnt">${x.c?'≈ '+nf.format(x.c)+' cartes':'nombre variable'}</span>${x.nt?` · <em>${esc(x.nt)}</em>`:''}</span><span class="links"><a href="${esc(url(x))}" target="_blank" rel="noopener">Chercher sur eBay ↗</a></span></div>`).join('')
+  }</div></section>`).join(''):'<p class="empty">Aucune collection ne correspond. Essaie un autre mot ou élargis les années.</p>';
+};
+const toggle=b=>{st.brands=st.brands.includes(b)?st.brands.filter(x=>x!==b):[...st.brands,b];chips();save();render()};
+document.addEventListener('click',e=>{
+  if(e.target.closest('#shX')||e.target.id==='scrim'){closeSheet();return}
+  if(e.target.closest('a')||e.target.closest('#sheet'))return;
+  const p=e.target.closest('[data-i]');
+  if(p){openSheet(+p.dataset.i);return}
+  const t=e.target.closest('[data-b]');
+  if(t){toggle(t.dataset.b);return}
+  if(e.target.id==='reset'){st={q:'',from:1990,to:2026,site:st.site,brands:[]};$('q').value='';$('from').value=1990;$('to').value=2026;chips();save();render()}
+});
+$('q').addEventListener('input',e=>{st.q=e.target.value;save();render()});
+$('from').addEventListener('change',e=>{st.from=+e.target.value;save();render()});
+$('to').addEventListener('change',e=>{st.to=+e.target.value;save();render()});
+$('site').addEventListener('change',e=>{st.site=e.target.value;save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open'))closeSheet()});
+chips();lanes();render();
+}
+</script>
+</body>
+</html>
